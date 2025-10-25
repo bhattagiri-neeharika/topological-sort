@@ -1,0 +1,137 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+#define MAX 100  // Maximum number of vertices
+
+// -------------------- Queue Implementation --------------------
+typedef struct {
+    int items[MAX];
+    int front, rear;
+} Queue;
+
+void initQueue(Queue *q) {
+    q->front = 0;
+    q->rear = -1;
+}
+
+int isEmpty(Queue *q) {
+    return q->rear < q->front;
+}
+
+void enqueue(Queue *q, int value) {
+    if (q->rear < MAX - 1)
+        q->items[++(q->rear)] = value;
+    else
+        printf("Queue Overflow!\n");
+}
+
+int dequeue(Queue *q) {
+    if (!isEmpty(q))
+        return q->items[(q->front)++];
+    else
+        return -1;
+}
+
+// -------------------- Graph Representation --------------------
+typedef struct Node {
+    int vertex;
+    struct Node *next;
+} Node;
+
+typedef struct Graph {
+    int numVertices;
+    Node *adjLists[MAX];
+    int inDegree[MAX];
+} Graph;
+
+Node *createNode(int v) {
+    Node *newNode = (Node *)malloc(sizeof(Node));
+    newNode->vertex = v;
+    newNode->next = NULL;
+    return newNode;
+}
+
+Graph *createGraph(int vertices) {
+    Graph *graph = (Graph *)malloc(sizeof(Graph));
+    int i;
+    graph->numVertices = vertices;
+
+    for (i = 0; i < vertices; i++) {
+        graph->adjLists[i] = NULL;
+        graph->inDegree[i] = 0;
+    }
+    return graph;
+}
+
+void addEdge(Graph *graph, int src, int dest) {
+    Node *newNode = createNode(dest);
+    newNode->next = graph->adjLists[src];
+    graph->adjLists[src] = newNode;
+    graph->inDegree[dest]++;
+}
+
+// -------------------- Topological Sort --------------------
+void topologicalSort(Graph *graph) {
+    Queue q;
+    initQueue(&q);
+    int topoOrder[MAX];
+    int index = 0;
+    int i;
+
+    // Step 1: Enqueue all vertices with in-degree 0
+    for (i = 0; i < graph->numVertices; i++) {
+        if (graph->inDegree[i] == 0)
+            enqueue(&q, i);
+    }
+
+    // Step 2: Process vertices from queue
+    while (!isEmpty(&q)) {
+        int u = dequeue(&q);
+        topoOrder[index++] = u;
+
+        Node *temp = graph->adjLists[u];
+        while (temp != NULL) {
+            int v = temp->vertex;
+            graph->inDegree[v]--;
+            if (graph->inDegree[v] == 0)
+                enqueue(&q, v);
+            temp = temp->next;
+        }
+    }
+
+    // Step 3: Check if there was a cycle
+    if (index != graph->numVertices) {
+        printf("\nCycle detected! Topological sort not possible.\n");
+        return;
+    }
+
+    // Step 4: Print the topological order
+    printf("\nTopological Order: ");
+    for (i = 0; i < index; i++)
+        printf("%d ", topoOrder[i]);
+    printf("\n");
+}
+
+// -------------------- Main Function --------------------
+int main() {
+    int vertices, edges;
+    int i, src, dest;
+
+    printf("Enter number of vertices: ");
+    scanf("%d", &vertices);
+
+    Graph *graph = createGraph(vertices);
+
+    printf("Enter number of edges: ");
+    scanf("%d", &edges);
+
+    printf("Enter edges (src dest):\n");
+    for (i = 0; i < edges; i++) {
+        scanf("%d %d", &src, &dest);
+        addEdge(graph, src, dest);
+    }
+
+    topologicalSort(graph);
+
+    return 0;
+}
